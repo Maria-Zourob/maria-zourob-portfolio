@@ -1,28 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { projects } from "@/data/projects";
-import { profile } from "@/data/profile";
+import { projects as allProjectsData } from "@/data/projects";
+import { profile, techStack } from "@/data/profile";
+import { experience } from "@/data/experience";
+import { education, certifications } from "@/data/education";
+import { uiuxProjects, graphicDesignItems } from "@/data/uiux";
 import { useMediaModal } from "@/lib/MediaModalContext";
+
+// Projects with a live site come first (stable sort keeps the original order inside each group).
+const projects = [...allProjectsData].sort((a, b) => Number(!!b.liveDemo) - Number(!!a.liveDemo));
 
 /* ------------------------------------------------------------------ *
  * The Living Book.
- *   1. A closed hardcover with her portrait on it.
+ *   1. A dark room, a shelf of software books and a lamp. The books
+ *      line up one by one, the light passes over them, and finally her
+ *      own book arrives and the lamp lights it.
  *   2. Click / scroll / → : the cover swings open, the book centres as
- *      an open spread, a few pages riffle past, and it settles on page 1.
+ *      an open spread, blank pages riffle past, and it settles on page 1.
  *   3. Every turn after that is a real leaf rotating around the spine.
- * Page content is plain data-driven React (all words come from the
- * existing portfolio data). Sizes inside pages use container units (cqw)
- * so a page looks the same at any book size.
- * On phones the book shows one page at a time (no 3D spread).
+ * All words come from the existing portfolio data files.
+ * Sizes inside pages use container units (cqw) so a page looks the same
+ * at any book size. On phones the book shows one page at a time.
  * ------------------------------------------------------------------ */
 
 type CSSVars = React.CSSProperties & { [key: `--${string}`]: string | number };
 
-const LEAVES = 3; // 3 turnable leaves -> 4 spreads, 8 pages (+ inside cover)
-const DECOR = 6; // blank extra leaves that only exist for the opening riffle
-const TOT = LEAVES + DECOR;
+const LEAVES = 8; // 8 turnable leaves -> 9 spreads, 18 pages
 const SPREADS = LEAVES + 1;
+const DECOR = 4; // blank extra leaves that only exist for the opening riffle
+const TOT = LEAVES + DECOR;
 const FLIP_MS = 1150;
 
 const initialsOf = (t: string) =>
@@ -47,18 +54,37 @@ function Letters({ text, start = 0, step = 55 }: { text: string; start?: number;
 }
 
 const Folio = ({ n }: { n: number }) => <span className="bk-folio-n">{n}</span>;
+const fade = (d: number) => ({ "--d": `${d}ms` }) as CSSVars;
+
+/** Chapter heading: small kicker, big italic title (one or two lines), rule. */
+function Head({ kicker, lines, size, rule = true }: { kicker: string; lines: string[]; size?: string; rule?: boolean }) {
+  return (
+    <>
+      <p className="bk-kicker bk-fade" style={fade(200)}>
+        {kicker}
+      </p>
+      <h2 className="bk-h" style={size ? { fontSize: size } : undefined}>
+        {lines.map((l, i) => (
+          <span key={l} style={{ display: "block" }}>
+            <Letters text={l} start={300 + i * 280} step={60} />
+          </span>
+        ))}
+      </h2>
+      {rule && <div className="bk-draw bk-rule" style={fade(300 + lines.length * 300 + 300)} />}
+    </>
+  );
+}
 
 /* ------------------------------ pages ------------------------------ */
 
-/** P0 — inside of the front cover (ex libris) */
 function PageEndpaper() {
   const words = profile.name.split(/\s+/).filter(Boolean);
   return (
     <div className="bk-pc bk-center">
-      <p className="bk-mono bk-fade" style={{ "--d": "150ms" } as CSSVars}>
+      <p className="bk-mono bk-fade" style={fade(150)}>
         Ex libris
       </p>
-      <div className="bk-portrait bk-fade" style={{ "--d": "300ms" } as CSSVars}>
+      <div className="bk-portrait bk-fade" style={fade(300)}>
         <span className="bk-portrait-line" aria-hidden="true" />
         <span className="bk-portrait-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -69,12 +95,12 @@ function PageEndpaper() {
         <Letters text={words.slice(0, 2).join(" ")} start={500} />
       </h2>
       {words.length > 2 && (
-        <p className="bk-sur bk-fade" style={{ "--d": "900ms" } as CSSVars}>
+        <p className="bk-sur bk-fade" style={fade(900)}>
           {words.slice(2).join(" ")}
         </p>
       )}
-      <div className="bk-draw bk-rule" style={{ "--d": "1000ms" } as CSSVars} />
-      <p className="bk-small bk-fade" style={{ "--d": "1200ms" } as CSSVars}>
+      <div className="bk-draw bk-rule" style={fade(1000)} />
+      <p className="bk-small bk-fade" style={fade(1200)}>
         {profile.role}
         {profile.roleLine ? ` — ${profile.roleLine}` : ""}
         <br />
@@ -84,18 +110,11 @@ function PageEndpaper() {
   );
 }
 
-/** P1 — Foreword */
 function PageForeword() {
   return (
     <div className="bk-pc">
-      <p className="bk-kicker bk-fade" style={{ "--d": "200ms" } as CSSVars}>
-        Prologue
-      </p>
-      <h2 className="bk-h">
-        <Letters text="Foreword" start={300} step={70} />
-      </h2>
-      <div className="bk-draw bk-rule" style={{ "--d": "800ms" } as CSSVars} />
-      <p className="bk-text bk-dropcap bk-fade" style={{ "--d": "900ms" } as CSSVars}>
+      <Head kicker="Prologue" lines={["Foreword"]} />
+      <p className="bk-text bk-dropcap bk-fade" style={fade(900)}>
         {profile.summary}
       </p>
       <Folio n={2} />
@@ -103,18 +122,17 @@ function PageForeword() {
   );
 }
 
-/** P2 — Contents (left) */
 function PageContentsLeft() {
   return (
     <div className="bk-pc bk-center">
-      <p className="bk-kicker bk-fade" style={{ "--d": "200ms" } as CSSVars}>
+      <p className="bk-kicker bk-fade" style={fade(200)}>
         Chapter by chapter
       </p>
       <h2 className="bk-h bk-huge">
         <Letters text="Contents" start={300} step={65} />
       </h2>
-      <div className="bk-draw bk-rule" style={{ "--d": "900ms" } as CSSVars} />
-      <p className="bk-small bk-fade" style={{ "--d": "1100ms" } as CSSVars}>
+      <div className="bk-draw bk-rule" style={fade(900)} />
+      <p className="bk-small bk-fade" style={fade(1100)}>
         A book that keeps growing.
         <br />
         New chapters are added as the work is.
@@ -124,26 +142,25 @@ function PageContentsLeft() {
   );
 }
 
-const CHAPTERS: { num: string; title: string; spread: number | null }[] = [
+const CHAPTERS: { num: string; title: string; spread: number }[] = [
   { num: "—", title: "Foreword", spread: 0 },
-  { num: "I", title: "About", spread: null },
-  { num: "II", title: "Selected Works", spread: 2 },
-  { num: "III", title: "Craft", spread: null },
-  { num: "IV", title: "Path", spread: null },
-  { num: "V", title: "Index of Tools", spread: null },
-  { num: "—", title: "Epilogue", spread: null },
+  { num: "I", title: "About", spread: 2 },
+  { num: "II", title: "Selected Works", spread: 3 },
+  { num: "III", title: "Craft", spread: 4 },
+  { num: "IV", title: "Path", spread: 5 },
+  { num: "V", title: "Index of Tools", spread: 7 },
+  { num: "—", title: "Epilogue", spread: 8 },
 ];
 
-/** P3 — Contents list */
 function PageContentsRight({ goSpread }: { goSpread: (n: number) => void }) {
   return (
     <div className="bk-pc bk-vcenter">
       {CHAPTERS.map((c, i) => (
-        <div key={c.title} className="bk-fade" style={{ "--d": `${300 + i * 90}ms` } as CSSVars}>
-          <button type="button" className="bk-toc" disabled={c.spread === null} onClick={() => c.spread !== null && goSpread(c.spread)}>
+        <div key={c.title} className="bk-fade" style={fade(300 + i * 90)}>
+          <button type="button" className="bk-toc" onClick={() => goSpread(c.spread)}>
             <span className="num">{c.num}</span>
             <span className="ttl">{c.title}</span>
-            <span className="pg">{c.spread === null ? "soon" : `p. ${c.spread * 2 + 1}`}</span>
+            <span className="pg">p. {c.spread * 2 + 1}</span>
           </button>
         </div>
       ))}
@@ -152,7 +169,40 @@ function PageContentsRight({ goSpread }: { goSpread: (n: number) => void }) {
   );
 }
 
-/** P4 — Works (left): chapter title + preview of the hovered project */
+/** I — About (text taken word for word from the About section) */
+function PageAboutLeft() {
+  return (
+    <div className="bk-pc">
+      <Head kicker="Chapter I" lines={["About"]} />
+      <p className="bk-sub bk-fade" style={fade(1000)}>
+        A quick look at how I got here and how I like to build software.
+      </p>
+      <p className="bk-prose bk-fade" style={fade(1150)}>
+        I&apos;m a Full Stack Developer based in Gaza, Palestine, working mainly with <strong>ASP.NET Core, C#, and SQL Server</strong> on the backend, paired with React.js and modern CSS tooling on the frontend. Most of my experience has come through freelance projects and team-based development, building complete applications rather than isolated pieces.
+      </p>
+      <p className="bk-prose bk-fade" style={fade(1300)}>
+        I&apos;m currently a Full Stack Developer at <strong>Sham Stack</strong>, while also taking part in the McKinsey Forward Program and a software engineering internship at ByteBloom Academy. Before that, I trained as a Back-End Developer Intern at UNRWA, where I focused on building RESTful APIs and designing SQL Server databases.
+      </p>
+      <Folio n={5} />
+    </div>
+  );
+}
+
+function PageAboutRight() {
+  return (
+    <div className="bk-pc bk-vcenter">
+      <p className="bk-prose bk-fade" style={fade(300)}>
+        I care about clean architecture and code that&apos;s easy for a team to maintain, not just code that works. I also have a background in UI/UX design — Figma, Adobe XD, and Photoshop — which helps me turn designs into functional interfaces without losing the original intent, and gives me a practical sense of how backend decisions shape the experience on the frontend.
+      </p>
+      <p className="bk-prose bk-fade" style={fade(500)}>
+        I&apos;m currently pursuing a Bachelor&apos;s in Intelligent Systems and Computer Engineering at Al-Aqsa University, after completing a Diploma in Software and Database Technology at the Gaza Training Center (UNRWA) with a GPA of 91.62/100.
+      </p>
+      <Folio n={6} />
+    </div>
+  );
+}
+
+/** II — Selected Works */
 function PageWorksLeft({ hover }: { hover: number | null }) {
   const [broken, setBroken] = useState<string | null>(null);
   const p = hover !== null ? projects[hover] : null;
@@ -160,18 +210,8 @@ function PageWorksLeft({ hover }: { hover: number | null }) {
   const showImg = !!cover && broken !== cover;
   return (
     <div className="bk-pc">
-      <p className="bk-kicker bk-fade" style={{ "--d": "200ms", fontStyle: "italic" } as CSSVars}>
-        Chapter II
-      </p>
-      <h2 className="bk-h">
-        <Letters text="Selected" start={300} step={60} />
-        <br />
-        <Letters text="Works" start={620} step={60} />
-      </h2>
-      <p className="bk-small bk-fade" style={{ "--d": "1000ms", textAlign: "left" } as CSSVars}>
-        {projects.length} projects, each its own short chapter. Hover a title to leaf through it, click to open.
-      </p>
-      <div className="bk-plate bk-fade" style={{ "--d": "1200ms" } as CSSVars} data-on={hover !== null}>
+      <Head kicker={`Chapter II · ${projects.length} projects`} lines={["Selected", "Works"]} size="11.5cqw" rule={false} />
+      <div className="bk-plate bk-fade" style={fade(1100)} data-on={hover !== null}>
         {p ? (
           <>
             {showImg ? (
@@ -180,18 +220,35 @@ function PageWorksLeft({ hover }: { hover: number | null }) {
             ) : (
               <span className="bk-plate-i">{initialsOf(p.title)}</span>
             )}
-            {p.technologies.length > 0 && <span className="bk-plate-tag">{p.technologies.slice(0, 3).join(" · ")}</span>}
           </>
         ) : (
-          <span className="bk-plate-empty">Plate</span>
+          <span className="bk-plate-empty">Hover a title</span>
         )}
       </div>
-      <Folio n={5} />
+      <div className="bk-detail bk-fade" style={fade(1250)}>
+        {p ? (
+          <>
+            <h3>{p.title}</h3>
+            <p>{p.shortDescription}</p>
+            {p.technologies.length > 0 && (
+              <ul className="bk-chips">
+                {p.technologies.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <p className="bk-small" style={{ margin: 0, textAlign: "left" }}>
+            Hover a title to leaf through it, click to watch its walkthrough — or use Live / Code to visit it.
+          </p>
+        )}
+      </div>
+      <Folio n={7} />
     </div>
   );
 }
 
-/** P5 — Works list */
 function PageWorksRight({ onHover }: { onHover: (i: number | null) => void }) {
   const { open } = useMediaModal();
   const act = (i: number) => {
@@ -212,68 +269,441 @@ function PageWorksRight({ onHover }: { onHover: (i: number | null) => void }) {
     <div className="bk-pc bk-vcenter">
       <div className="bk-works" onMouseLeave={() => onHover(null)}>
         {projects.map((p, i) => (
-          <div key={p.id} className="bk-fade" style={{ "--d": `${250 + i * 60}ms` } as CSSVars}>
-            <button
-              type="button"
-              className="bk-row"
-              onMouseEnter={() => onHover(i)}
-              onFocus={() => onHover(i)}
-              onBlur={() => onHover(null)}
-              onClick={() => act(i)}
-            >
+          <div key={p.id} className="bk-fade bk-rowwrap" style={fade(250 + i * 60)}>
+            <button type="button" className="bk-row" onMouseEnter={() => onHover(i)} onFocus={() => onHover(i)} onBlur={() => onHover(null)} onClick={() => act(i)}>
               <span className="i">{String(i + 1).padStart(2, "0")}</span>
               <span className="t">{p.title}</span>
               <span className="c">{p.category}</span>
             </button>
+            {(p.liveDemo || p.github) && (
+              <span className="bk-rowlinks" onMouseEnter={() => onHover(i)}>
+                {p.liveDemo && (
+                  <a href={p.liveDemo} target="_blank" rel="noopener noreferrer" title="Open live site">
+                    Live ↗
+                  </a>
+                )}
+                {p.github && (
+                  <a href={p.github} target="_blank" rel="noopener noreferrer" title="Open on GitHub">
+                    Code ↗
+                  </a>
+                )}
+              </span>
+            )}
           </div>
         ))}
       </div>
-      <Folio n={6} />
+      <Folio n={8} />
     </div>
   );
 }
 
-/** P6 — what is still being written (honest placeholder, no invented content) */
-function PageNext() {
+/** III — Craft: UI/UX walkthroughs + graphic design */
+function UICover({ id, title }: { id: string; title: string }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <div className="bk-pc bk-center">
-      <p className="bk-kicker bk-fade" style={{ "--d": "200ms" } as CSSVars}>
-        In the writing
+    <span className="bk-uithumb">
+      {!failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/images/uiux/${id}/cover.jpg`} alt="" loading="lazy" onError={() => setFailed(true)} />
+      ) : (
+        <i>{initialsOf(title)}</i>
+      )}
+      <b>▶</b>
+    </span>
+  );
+}
+
+function PageCraftLeft() {
+  const { open } = useMediaModal();
+  return (
+    <div className="bk-pc">
+      <Head kicker="Chapter III" lines={["Craft"]} />
+      <p className="bk-sub bk-fade" style={fade(900)}>
+        Interface and prototype work that supports my development — designed in Figma and Adobe XD, with a focus on user-centered, accessible design.
       </p>
-      <h2 className="bk-h">
-        <Letters text="Next chapters" start={300} step={50} />
-      </h2>
-      <div className="bk-draw bk-rule" style={{ "--d": "900ms" } as CSSVars} />
-      <p className="bk-list bk-fade" style={{ "--d": "1100ms" } as CSSVars}>
-        About
-        <br />
-        Craft
-        <br />
-        Path
-        <br />
-        Index of Tools
-        <br />
+      <p className="bk-label bk-fade" style={fade(1000)}>
+        UI/UX Design
+      </p>
+      <div className="bk-uilist">
+        {uiuxProjects.map((p, i) => (
+          <div key={p.id} className="bk-fade" style={fade(1100 + i * 120)}>
+            <button
+              type="button"
+              className="bk-uirow"
+              onClick={() => open(p.videos.map((v) => ({ type: "video" as const, title: v.title, src: v.src })), 0, p.title)}
+            >
+              <UICover id={p.id} title={p.title} />
+              <span className="tx">
+                <span className="t">{p.title}</span>
+                <span className="s">Watch walkthrough</span>
+              </span>
+            </button>
+          </div>
+        ))}
+      </div>
+      <Folio n={9} />
+    </div>
+  );
+}
+
+function PageCraftRight({ onPick }: { onPick: (src: string) => void }) {
+  const [broken, setBroken] = useState<Record<string, boolean>>({});
+  return (
+    <div className="bk-pc bk-vcenter">
+      <p className="bk-label bk-fade" style={fade(300)}>
+        Graphic Design
+      </p>
+      <div className="bk-grid3">
+        {graphicDesignItems.map((g, i) => (
+          <div key={g.id} className="bk-fade" style={fade(400 + i * 70)}>
+            <button type="button" className="bk-gthumb" aria-label={`Open design ${g.title}`} onClick={() => onPick(g.image)}>
+              {!broken[g.id] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={g.image} alt="" loading="lazy" onError={() => setBroken((b) => ({ ...b, [g.id]: true }))} />
+              ) : (
+                <i>{g.title}</i>
+              )}
+            </button>
+          </div>
+        ))}
+      </div>
+      <Folio n={10} />
+    </div>
+  );
+}
+
+/** IV — Path: experience, then studies and certifications */
+function ExpItem({ i }: { i: number }) {
+  const e = experience[i];
+  if (!e) return null;
+  return (
+    <article className="bk-exp">
+      <h3>{e.role}</h3>
+      <p className="m">
+        {e.org} · {e.date}
+        {e.current ? <em> · now</em> : null}
+      </p>
+      <p className="l">{e.location}</p>
+      <ul>
+        {e.points.map((pt) => (
+          <li key={pt}>{pt}</li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+function PagePathLeft() {
+  return (
+    <div className="bk-pc">
+      <Head kicker="Chapter IV" lines={["Path"]} />
+      {[0, 1].map((i) => (
+        <div key={i} className="bk-fade" style={fade(900 + i * 200)}>
+          <ExpItem i={i} />
+        </div>
+      ))}
+      <Folio n={11} />
+    </div>
+  );
+}
+
+function PagePathRight() {
+  return (
+    <div className="bk-pc bk-vcenter bk-tight">
+      {[2, 3, 4].map((i, k) => (
+        <div key={i} className="bk-fade" style={fade(300 + k * 200)}>
+          <ExpItem i={i} />
+        </div>
+      ))}
+      <Folio n={12} />
+    </div>
+  );
+}
+
+function PageStudies() {
+  return (
+    <div className="bk-pc">
+      <Head kicker="Chapter IV · continued" lines={["Studies"]} />
+      {education.map((e, i) => (
+        <div key={e.id} className="bk-fade" style={fade(900 + i * 200)}>
+          <article className="bk-edu">
+            <h3>{e.degree}</h3>
+            <p className="m">{e.institution}</p>
+            <p className="l">
+              {e.date}
+              {e.detail ? ` · ${e.detail}` : ""}
+            </p>
+          </article>
+        </div>
+      ))}
+      {profile.languages?.length ? (
+        <div className="bk-fade" style={fade(1400)}>
+          <p className="bk-label" style={{ marginTop: "6cqh" }}>
+            Languages
+          </p>
+          <p className="bk-prose" style={{ marginTop: "1cqh" }}>
+            {profile.languages.map((l) => `${l.name} — ${l.level}`).join("  ·  ")}
+          </p>
+        </div>
+      ) : null}
+      <Folio n={13} />
+    </div>
+  );
+}
+
+function PageCerts() {
+  return (
+    <div className="bk-pc bk-vcenter">
+      <p className="bk-label bk-fade" style={fade(300)}>
+        Certifications
+      </p>
+      <ul className="bk-certs">
+        {certifications.map((c, i) => (
+          <li key={c.id} className="bk-fade" style={fade(400 + i * 80)}>
+            <span className="n">{c.name}</span>
+            <span className="o">{[c.org, c.date].filter(Boolean).join(" · ")}</span>
+          </li>
+        ))}
+      </ul>
+      <Folio n={14} />
+    </div>
+  );
+}
+
+/** V — Index of Tools: real products get a logo tile, ideas and practices stay as small chips.
+ *  Logos come from the Simple Icons CDN (cdn.simpleicons.org) in their original brand colours.
+ *  If a logo is missing or the network is off, the tile falls back to a monogram, so nothing breaks. */
+const ICONS: Record<string, string> = {
+  "ASP.NET Core": "dotnet",
+  SupaBase: "supabase",
+  JSON: "json",
+  HTML: "html5",
+  JavaScript: "javascript",
+  "React.js": "react",
+  "Tailwind CSS": "tailwindcss",
+  Bootstrap: "bootstrap",
+  "Next.js": "nextdotjs",
+  TypeScript: "typescript",
+  "SQL Server": "microsoftsqlserver",
+  Flutter: "flutter",
+  Kotlin: "kotlin",
+  Git: "git",
+  GitHub: "github",
+  "GitHub Actions": "githubactions",
+};
+
+/** Logos that the CDN does not carry: small hand-drawn SVG badges, no network needed. */
+const LOCAL_ICONS: Record<string, React.ReactNode> = {
+  "C#": (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <polygon points="24,3 43,14 43,34 24,45 5,34 5,14" fill="#68217A" />
+      <polygon points="24,3 43,14 43,34 24,45 24,24" fill="#9B4F96" opacity="0.55" />
+      <text x="24" y="30" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontWeight="700" fontSize="17" fill="#fff">
+        C#
+      </text>
+    </svg>
+  ),
+  CSS: (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M7 4h34l-3 33-14 7-14-7z" fill="#1572B6" />
+      <path d="M24 7h14l-2.4 29.6L24 40.6z" fill="#33A9DC" />
+      <text x="24" y="27" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontWeight="700" fontSize="12.5" fill="#fff">
+        CSS
+      </text>
+    </svg>
+  ),
+  "Adobe XD": (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="3" y="3" width="42" height="42" rx="9" fill="#470137" />
+      <rect x="4.5" y="4.5" width="39" height="39" rx="7.5" fill="none" stroke="#FF61F6" strokeWidth="2" />
+      <text x="24" y="31" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontWeight="700" fontSize="19" fill="#FF61F6">
+        Xd
+      </text>
+    </svg>
+  ),
+  Photoshop: (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="3" y="3" width="42" height="42" rx="9" fill="#001E36" />
+      <rect x="4.5" y="4.5" width="39" height="39" rx="7.5" fill="none" stroke="#31A8FF" strokeWidth="2" />
+      <text x="24" y="31" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontWeight="700" fontSize="19" fill="#31A8FF">
+        Ps
+      </text>
+    </svg>
+  ),
+  Figma: (
+    <svg viewBox="0 0 38 57" aria-hidden="true">
+      <path d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z" fill="#1ABCFE" />
+      <path d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0z" fill="#0ACF83" />
+      <path d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19z" fill="#FF7262" />
+      <path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5z" fill="#F24E1E" />
+      <path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5z" fill="#A259FF" />
+    </svg>
+  ),
+  Excel: (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="14" y="6" width="31" height="36" rx="3" fill="#33C481" />
+      <rect x="28" y="6" width="17" height="12" fill="#21A366" />
+      <rect x="28" y="30" width="17" height="12" fill="#107C41" />
+      <rect x="3" y="11" width="26" height="26" rx="3" fill="#185C37" />
+      <path d="M9.5 18l5.6 12M15.1 18L9.5 30" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  ),
+  SQL: (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M8 11v26c0 3.3 7.2 6 16 6s16-2.7 16-6V11z" fill="#46717A" />
+      <path d="M8 24c0 3.3 7.2 6 16 6s16-2.7 16-6" fill="none" stroke="#9FC1C7" strokeWidth="1.5" />
+      <path d="M8 17c0 3.3 7.2 6 16 6s16-2.7 16-6" fill="none" stroke="#9FC1C7" strokeWidth="1.5" />
+      <ellipse cx="24" cy="11" rx="16" ry="6" fill="#7FB0B8" />
+    </svg>
+  ),
+};
+const hasLogo = (name: string) => !!ICONS[name] || !!LOCAL_ICONS[name];
+
+const GROUPS: { label: string; items: string[]; note?: string }[] = [
+  { label: "Backend", items: techStack.backend, note: "primary focus" },
+  { label: "Frontend", items: techStack.frontend },
+  { label: "Database", items: techStack.database },
+  { label: "Mobile", items: techStack.mobile },
+  { label: "Tools & Practices", items: techStack.tools },
+  { label: "UI/UX", items: techStack.uiux },
+  { label: "Data & Reporting", items: techStack.data },
+];
+
+function ToolTile({ name, d }: { name: string; d: number }) {
+  const slug = ICONS[name];
+  const local = LOCAL_ICONS[name];
+  const [failed, setFailed] = useState(false);
+  const src = `https://cdn.simpleicons.org/${slug}`; // original brand colours
+  return (
+    <li className="bk-tile bk-stamp" style={fade(d)}>
+      <span className="g">
+        {local ? (
+          local
+        ) : !failed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" loading="lazy" draggable={false} onError={() => setFailed(true)} />
+        ) : (
+          <i>{initialsOf(name)}</i>
+        )}
+      </span>
+      <span className="n">{name}</span>
+    </li>
+  );
+}
+
+function Group({ g, d }: { g: (typeof GROUPS)[number]; d: number }) {
+  const withLogo = g.items.filter(hasLogo);
+  const rest = g.items.filter((t) => !hasLogo(t));
+  return (
+    <div className="bk-group bk-fade" style={fade(d)}>
+      <h3>
+        {g.label}
+        {g.note ? <em>{g.note}</em> : null}
+      </h3>
+      {withLogo.length > 0 && (
+        <ul className="bk-tiles">
+          {withLogo.map((t, i) => (
+            <ToolTile key={t} name={t} d={d + 250 + i * 70} />
+          ))}
+        </ul>
+      )}
+      {rest.length > 0 && (
+        <ul className="bk-chips">
+          {rest.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function PageToolsLeft() {
+  return (
+    <div className="bk-pc bk-tight">
+      <Head kicker="Chapter V" lines={["Index of Tools"]} size="9.5cqw" />
+      <p className="bk-sub bk-fade" style={fade(1000)}>
+        The languages, frameworks, and tools I actually build with — grouped by where they sit in the stack.
+      </p>
+      {GROUPS.slice(0, 2).map((g, i) => (
+        <Group key={g.label} g={g} d={1100 + i * 250} />
+      ))}
+      <Folio n={15} />
+    </div>
+  );
+}
+
+function PageToolsRight() {
+  const by = (l: string) => GROUPS.find((g) => g.label === l)!;
+  return (
+    <div className="bk-pc bk-vcenter bk-tight">
+      <Group g={by("Database")} d={300} />
+      <div className="bk-pair">
+        <Group g={by("Mobile")} d={500} />
+        <Group g={by("UI/UX")} d={650} />
+      </div>
+      <Group g={by("Tools & Practices")} d={800} />
+      <Group g={by("Data & Reporting")} d={950} />
+      <Folio n={16} />
+    </div>
+  );
+}
+
+/** Epilogue — contact */
+function PageEpilogueLeft() {
+  return (
+    <div className="bk-pc">
+      <p className="bk-kicker bk-fade" style={fade(200)}>
         Epilogue
       </p>
-      <Folio n={7} />
+      <h2 className="bk-h" style={{ fontSize: "9.5cqw" }}>
+        <Letters text="Let's build" start={300} step={55} />
+        <br />
+        <Letters text="something" start={700} step={55} />
+        <br />
+        <Letters text="together." start={1050} step={55} />
+      </h2>
+      <div className="bk-draw bk-rule" style={fade(1500)} />
+      <p className="bk-prose bk-fade" style={fade(1650)}>
+        I&apos;m always open to discussing new projects, freelance work, or full-time opportunities. Reach out through any of the channels on the next page.
+      </p>
+      <div className="bk-actions bk-fade" style={fade(1800)}>
+        <a className="bk-btn" href={`mailto:${profile.email}`}>
+          Email Me
+        </a>
+        <a className="bk-cv" href={profile.cv} download>
+          Download my CV ↓
+        </a>
+      </div>
+      <Folio n={17} />
     </div>
   );
 }
 
-/** P7 — last page */
-function PageEnd() {
+function PageEpilogueRight() {
+  const rows: { label: string; value: string; href: string; ext?: boolean }[] = [
+    { label: "Email", value: profile.email, href: `mailto:${profile.email}` },
+    { label: "Phone", value: profile.phone, href: `tel:${profile.phone.replace(/\s|-/g, "")}` },
+    { label: "LinkedIn", value: "linkedin.com/in/maria-zourob", href: profile.linkedin, ext: true },
+    { label: "GitHub", value: "github.com/Maria-Zourob", href: profile.github, ext: true },
+  ];
   return (
-    <div className="bk-pc bk-center">
-      <p className="bk-ornament bk-fade" style={{ "--d": "300ms" } as CSSVars}>
+    <div className="bk-pc bk-vcenter">
+      {rows.map((r, i) => (
+        <div key={r.label} className="bk-fade" style={fade(300 + i * 150)}>
+          <a className="bk-contact" href={r.href} target={r.ext ? "_blank" : undefined} rel="noopener noreferrer">
+            <span className="l">{r.label}</span>
+            <span className="v">{r.value}</span>
+          </a>
+        </div>
+      ))}
+      <p className="bk-ornament bk-fade" style={{ ...fade(1000), textAlign: "center", marginTop: "6cqh" }}>
         ✦
       </p>
-      <p className="bk-small bk-fade" style={{ "--d": "600ms" } as CSSVars}>
-        Vol. I — to be continued.
+      <p className="bk-small bk-fade" style={{ ...fade(1100), textAlign: "center", marginTop: "1cqh" }}>
+        End of Vol. I
       </p>
-      <a className="bk-cv bk-fade" style={{ "--d": "900ms" } as CSSVars} href={profile.cv} download>
-        Download my CV ↓
-      </a>
-      <Folio n={8} />
+      <Folio n={18} />
     </div>
   );
 }
@@ -293,12 +723,11 @@ function Shelf({ side }: { side: "l" | "r" }) {
   return (
     <div className="bk-shelf" data-side={side} aria-hidden="true">
       {list.map((title, k) => {
-        const i = k * 2 + (side === "l" ? 0 : 1); // global index, deterministic
+        const i = k * 2 + (side === "l" ? 0 : 1);
         const tone = SPINE_TONES[(i * 3 + (side === "l" ? 0 : 2)) % SPINE_TONES.length];
         const h = 46 + ((i * 37) % 30);
         const w = 34 + ((i * 13) % 16);
         const lean = k === list.length - 1 ? (side === "l" ? 7 : -7) : 0;
-        // books arrive from the outside in, left and right taking turns
         const step = side === "l" ? k : list.length - 1 - k;
         return (
           <span
@@ -393,12 +822,17 @@ function canScrollInside(start: EventTarget | null, dir: 1 | -1, stopAt: HTMLEle
   return false;
 }
 
-const TABS: { label: string; spread: number }[] = [
+const TABS: { label: string; spread: number; to?: number }[] = [
   { label: "Foreword", spread: 0 },
   { label: "Contents", spread: 1 },
-  { label: "Works", spread: 2 },
-  { label: "Next", spread: 3 },
+  { label: "About", spread: 2 },
+  { label: "Works", spread: 3 },
+  { label: "Craft", spread: 4 },
+  { label: "Path", spread: 5, to: 6 },
+  { label: "Tools", spread: 7 },
+  { label: "Epilogue", spread: 8 },
 ];
+const TAB_COLORS = ["#6e97a0", "#8aa89e", "#9fb6bd", "#b59a63", "#7fa2a7", "#587a80", "#9aa7b4", "#c0a572"];
 
 type Stage = "closed" | "opening" | "flurry" | "ready";
 
@@ -409,14 +843,16 @@ export default function BookExperience() {
   const [stage, setStage] = useState<Stage>("closed");
   const [spread, setSpread] = useState(0);
   const [prev, setPrev] = useState(0);
-  const [fl, setFl] = useState<boolean[]>(() => Array(TOT).fill(false)); // flipped state during the riffle
+  const [fl, setFl] = useState<boolean[]>(() => Array(TOT).fill(false));
   const [s0, setS0] = useState(0.8);
   const [mobile, setMobile] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
+  const [light, setLight] = useState<string | null>(null);
 
   const stageRef = useRef<Stage>("closed");
   const spreadRef = useRef(0);
   const lockUntil = useRef(0);
+  const lightRef = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const setStageBoth = (s: Stage) => {
@@ -429,6 +865,10 @@ export default function BookExperience() {
   const clearTimers = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
+  };
+  const openLight = (src: string | null) => {
+    lightRef.current = src;
+    setLight(src);
   };
 
   useEffect(() => {
@@ -448,7 +888,7 @@ export default function BookExperience() {
     setStageBoth("ready");
   }, []);
 
-  /** closed -> opening -> (riffle) -> ready on the first page */
+  /** closed -> opening -> (blank-page riffle) -> ready on the first page */
   const openBook = useCallback(() => {
     if (stageRef.current !== "closed") return;
     const vh = window.innerHeight;
@@ -463,12 +903,10 @@ export default function BookExperience() {
         return;
       }
       setStageBoth("flurry");
-      // a run of blank pages turns one after another…
-      for (let j = 0; j < TOT; j++) later(() => setFl((f) => f.map((v, k) => (k === j ? true : v))), 650 + j * 120);
-      // …then the whole stack turns back to the first page
-      const back = 650 + TOT * 120 + 350;
-      for (let j = TOT - 1; j >= 0; j--) later(() => setFl((f) => f.map((v, k) => (k === j ? false : v))), back + (TOT - 1 - j) * 120);
-      later(finish, back + TOT * 120 + FLIP_MS);
+      for (let j = 0; j < TOT; j++) later(() => setFl((f) => f.map((v, k) => (k === j ? true : v))), 650 + j * 100);
+      const back = 650 + TOT * 100 + 350;
+      for (let j = TOT - 1; j >= 0; j--) later(() => setFl((f) => f.map((v, k) => (k === j ? false : v))), back + (TOT - 1 - j) * 100);
+      later(finish, back + TOT * 100 + FLIP_MS);
     }, 1500);
   }, [finish, mobile]);
 
@@ -511,7 +949,6 @@ export default function BookExperience() {
 
   useEffect(() => clearTimers, []);
 
-  // phones: spread counter is a page counter, so clamp when the layout changes
   useEffect(() => {
     if (spreadRef.current > maxIdx) {
       spreadRef.current = maxIdx;
@@ -520,10 +957,10 @@ export default function BookExperience() {
   }, [maxIdx]);
 
   useEffect(() => {
-    const modalOpen = () => document.body.classList.contains("modal-open");
+    const blocked = () => document.body.classList.contains("modal-open") || lightRef.current !== null;
 
     const onWheel = (e: WheelEvent) => {
-      if (modalOpen() || Math.abs(e.deltaY) < 14) return;
+      if (blocked() || Math.abs(e.deltaY) < 14) return;
       if (performance.now() < lockUntil.current) return;
       const dir = e.deltaY > 0 ? 1 : -1;
       if (canScrollInside(e.target, dir, rootRef.current)) return;
@@ -535,7 +972,11 @@ export default function BookExperience() {
     };
 
     const onKey = (e: KeyboardEvent) => {
-      if (modalOpen()) return;
+      if (e.key === "Escape" && lightRef.current !== null) {
+        openLight(null);
+        return;
+      }
+      if (blocked()) return;
       const t = e.target as HTMLElement | null;
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if (performance.now() < lockUntil.current && stageRef.current === "ready") return;
@@ -562,7 +1003,7 @@ export default function BookExperience() {
       st = e.target;
     };
     const onTouchEnd = (e: TouchEvent) => {
-      if (modalOpen() || performance.now() < lockUntil.current) return;
+      if (blocked() || performance.now() < lockUntil.current) return;
       const dx = e.changedTouches[0].clientX - sx;
       const dy = e.changedTouches[0].clientY - sy;
       let dir = 0;
@@ -596,11 +1037,22 @@ export default function BookExperience() {
     <PageForeword key="p1" />,
     <PageContentsLeft key="p2" />,
     <PageContentsRight key="p3" goSpread={goSpread} />,
-    <PageWorksLeft key="p4" hover={hover} />,
-    <PageWorksRight key="p5" onHover={setHover} />,
-    <PageNext key="p6" />,
-    <PageEnd key="p7" />,
+    <PageAboutLeft key="p4" />,
+    <PageAboutRight key="p5" />,
+    <PageWorksLeft key="p6" hover={hover} />,
+    <PageWorksRight key="p7" onHover={setHover} />,
+    <PageCraftLeft key="p8" />,
+    <PageCraftRight key="p9" onPick={openLight} />,
+    <PagePathLeft key="p10" />,
+    <PagePathRight key="p11" />,
+    <PageStudies key="p12" />,
+    <PageCerts key="p13" />,
+    <PageToolsLeft key="p14" />,
+    <PageToolsRight key="p15" />,
+    <PageEpilogueLeft key="p16" />,
+    <PageEpilogueRight key="p17" />,
   ];
+  const LAST = pages.length - 1;
 
   const ready = stage === "ready";
   const sceneState = stage === "closed" ? "closed" : stage === "opening" ? "opening" : "gone";
@@ -613,7 +1065,6 @@ export default function BookExperience() {
   };
 
   const flipped = (j: number) => (ready ? j < spread : fl[j]);
-  // turns that cross several leaves ripple one after another
   const delayFor = (j: number) => {
     if (!ready) return 0;
     if (spread > prev) return Math.max(0, j - prev) * 150;
@@ -640,8 +1091,8 @@ export default function BookExperience() {
               </div>
             </div>
             <div className="bk-base bk-right" data-side="r">
-              <div className="bk-face" data-on={faceOn(7)} data-side="r">
-                {pages[7]}
+              <div className="bk-face" data-on={faceOn(LAST)} data-side="r">
+                {pages[LAST]}
               </div>
             </div>
             {Array.from({ length: stage === "flurry" ? TOT : LEAVES }).map((_, j) => {
@@ -669,13 +1120,19 @@ export default function BookExperience() {
           </div>
 
           <div className="bk-tabs" data-show={ready}>
-            {TABS.map((t) => (
-              <button key={t.label} type="button" className="bk-tab" data-on={spread === t.spread} data-i={TABS.indexOf(t)} onClick={() => goTo(t.spread)}>
+            {TABS.map((t, i) => (
+              <button
+                key={t.label}
+                type="button"
+                className="bk-tab"
+                data-on={spread >= t.spread && spread <= (t.to ?? t.spread)}
+                style={{ background: TAB_COLORS[i % TAB_COLORS.length] }}
+                onClick={() => goTo(t.spread)}
+              >
                 {t.label}
               </button>
             ))}
           </div>
-
         </div>
       )}
 
@@ -699,6 +1156,7 @@ export default function BookExperience() {
             <button type="button" onClick={() => goSpread(1)}>
               Contents
             </button>
+            <a href="/">Classic site ↗</a>
             <a href={profile.cv} download>
               CV ↓
             </a>
@@ -721,6 +1179,16 @@ export default function BookExperience() {
           </button>
         </div>
       </div>
+
+      {light && (
+        <div className="bk-lightbox" role="dialog" aria-label="Design preview" onClick={() => openLight(null)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={light} alt="" />
+          <button type="button" aria-label="Close" onClick={() => openLight(null)}>
+            ✕
+          </button>
+        </div>
+      )}
     </div>
   );
 }

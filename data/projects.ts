@@ -205,19 +205,22 @@ export const projects: Project[] = [
     images: ["/images/projects/wpf-multiply-game/cover.jpg"],
     videos: [{ title: "WPF Multiply Game — Overview", src: "/videos/wpf-multiply-game/WPF-Multiply-Game.mp4" }],
   },
-  {
-    id: "movie-catalog-api",
-    title: "MovieCatalogAPI",
+   {
+    id: "future-steps",
+    title: "Future Steps Website",
     shortDescription:
-      "A personal project building a movie catalog REST API with ASP.NET Core and SQL Server.",
-    category: "Backend",
+      "The full website for Future Steps, a community initiative I have been part of — I built the site end to end.",
+    category: "Full Stack",
     featured: false,
-    technologies: ["ASP.NET Core", "C#", "SQL Server"],
-    images: ["/images/projects/movie-catalog-api/cover.jpg"],
-    overview: "An individual, self-directed project to build a RESTful API for managing a movie catalog.",
-    contribution: "Built independently as a personal/learning project.",
-    github: "https://github.com/Maria-Zourob/MovieCatalogAPI",
-    videos: [],
+    technologies: ["Next.js", "TypeScript", "Docker", "GitHub Actions"],
+    images: ["/images/projects/future-steps/cover.jpg"],
+    overview: "The official website of the Future Steps (QudraTech) initiative, with separate frontend and backend repositories.",
+    contribution: "Built the whole website, and also designed the logo and helped with marketing and outreach for the initiative.",
+    liveDemo: "https://qudratech-frontend-web-ea87ab84.hosted.cumin.dev/",
+    github: "https://github.com/Maria-Zourob/qudraTech-frontend",
+    videos: [
+      { title: "Future Steps — Overview", src: "/videos/futuresteps/overview.mp4", poster: "/images/projects/futuresteps/cover.jpg" },
+    ],
   },
 ];
 

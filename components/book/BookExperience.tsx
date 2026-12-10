@@ -848,6 +848,7 @@ export default function BookExperience() {
   const [mobile, setMobile] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const [light, setLight] = useState<string | null>(null);
+  const [skip, setSkip] = useState(false); // intro fast-forwarded (button, or already seen this session)
 
   const stageRef = useRef<Stage>("closed");
   const spreadRef = useRef(0);
@@ -879,6 +880,23 @@ export default function BookExperience() {
     return () => mq.removeEventListener("change", upd);
   }, []);
 
+  // returning visitors in the same session skip the long intro
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("bk-intro-seen")) setSkip(true);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const skipIntro = () => {
+    setSkip(true);
+    try {
+      sessionStorage.setItem("bk-intro-seen", "1");
+    } catch {
+      /* ignore */
+    }
+  };
+
   const pageCount = mobile ? SPREADS * 2 : SPREADS; // phones step page by page
   const maxIdx = pageCount - 1;
 
@@ -895,6 +913,11 @@ export default function BookExperience() {
     const bh = Math.min(vh * 0.68, 700);
     const ph = Math.min(vh * 0.84, 780);
     setS0(bh / ph);
+    try {
+      sessionStorage.setItem("bk-intro-seen", "1");
+    } catch {
+      /* ignore */
+    }
     setStageBoth("opening");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     later(() => {
@@ -1076,8 +1099,13 @@ export default function BookExperience() {
     : `${String(spread * 2 + 1).padStart(2, "0")}–${String(spread * 2 + 2).padStart(2, "0")}`;
 
   return (
-    <div ref={rootRef} className="bk-root">
+    <div ref={rootRef} className="bk-root" data-skip={skip}>
       <ClosedBook state={sceneState} onOpen={openBook} />
+      {stage === "closed" && !skip && !mobile && (
+        <button type="button" className="bk-skip bk-mono" onClick={skipIntro}>
+          Skip intro ›
+        </button>
+      )}
 
       {/* open book (desktop) */}
       {!mobile && (
@@ -1156,7 +1184,7 @@ export default function BookExperience() {
             <button type="button" onClick={() => goSpread(1)}>
               Contents
             </button>
-            <a href="/">Classic site ↗</a>
+            <a href="/classic">Classic site ↗</a>
             <a href={profile.cv} download>
               CV ↓
             </a>

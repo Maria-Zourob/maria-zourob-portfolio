@@ -1,5 +1,6 @@
-import BookExperience from "@/components/book/BookExperience";
+import { redirect } from "next/navigation";
 
-export default function BookPage() {
-  return <BookExperience />;
+// The book is now the home page — keep old /book links working.
+export default function BookRedirect() {
+  redirect("/");
 }

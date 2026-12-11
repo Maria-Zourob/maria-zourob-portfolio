@@ -73,8 +73,14 @@ export default function ProjectCard({ project, onViewDetails, featured = false }
             }
             className="absolute inset-0 flex items-center justify-center bg-ink/0 opacity-0 transition-all duration-300 group-hover:bg-ink/35 group-hover:opacity-100 focus-visible:opacity-100"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-paper text-lg text-pine-900 shadow-card">
-              ▶
+            <span className="flex flex-col items-center gap-3">
+              <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/70 bg-white/15 text-white shadow-card backdrop-blur-sm transition-transform duration-300 group-hover:scale-105">
+                <span className="absolute inset-0 rounded-full border border-white/40 animate-ping" aria-hidden="true" />
+                <svg viewBox="0 0 12 12" className="ml-0.5 h-6 w-6" fill="currentColor" aria-hidden="true">
+                  <path d="M3 1.8v8.4L10 6z" />
+                </svg>
+              </span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/90">Watch demo</span>
             </span>
           </button>
         )}
@@ -131,7 +137,10 @@ export default function ProjectCard({ project, onViewDetails, featured = false }
               rel="noopener noreferrer"
               className={`${btnBase} text-ink/70 hover:text-ink`}
             >
-              ↗ Live Demo
+              <svg viewBox="0 0 12 12" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 9L9 3M4.5 3H9v4.5" />
+              </svg>
+              Live Demo
             </a>
           )}
 
@@ -142,7 +151,10 @@ export default function ProjectCard({ project, onViewDetails, featured = false }
               rel="noopener noreferrer"
               className={`${btnBase} text-ink/70 hover:text-ink`}
             >
-              {"</>"} GitHub
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
+              </svg>
+              GitHub
             </a>
           )}
         </div>

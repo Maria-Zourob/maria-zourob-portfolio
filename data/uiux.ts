@@ -49,4 +49,7 @@ export const graphicDesignItems: GraphicDesignItem[] = [
   { id: "poster-8", title: "8", image: "/images/graphic-design/8.jpg" },
   { id: "poster-9", title: "9", image: "/images/graphic-design/9.jpg" },
   { id: "poster-10", title: "10", image: "/images/graphic-design/10.jpg" },
+  { id: "poster-11", title: "11", image: "/images/graphic-design/11.png" },
+    { id: "poster-11", title: "11", image: "/images/graphic-design/12.jpg" },
+
 ];

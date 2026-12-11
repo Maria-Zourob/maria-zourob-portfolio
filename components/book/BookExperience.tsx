@@ -699,6 +699,16 @@ function PageEpilogueLeft() {
 }
 
 function PageEpilogueRight() {
+  const [copied, setCopied] = useState(false);
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard blocked — the mailto link still works */
+    }
+  };
   const rows: { label: string; value: string; href: string; ext?: boolean }[] = [
     { label: "Email", value: profile.email, href: `mailto:${profile.email}` },
     { label: "Phone", value: profile.phone, href: `tel:${profile.phone.replace(/\s|-/g, "")}` },
@@ -708,14 +718,37 @@ function PageEpilogueRight() {
   return (
     <div className="bk-pc bk-vcenter">
       {rows.map((r, i) => (
-        <div key={r.label} className="bk-fade" style={fade(300 + i * 150)}>
+        <div key={r.label} className="bk-fade bk-crow" style={fade(300 + i * 150)}>
           <a className="bk-contact" href={r.href} target={r.ext ? "_blank" : undefined} rel="noopener noreferrer">
             <span className="l">{r.label}</span>
             <span className="v">{r.value}</span>
           </a>
+          {r.label === "Email" && (
+            <button type="button" className="bk-copy" onClick={copyEmail} aria-label="Copy email address">
+              {copied ? "Copied ✓" : "Copy"}
+            </button>
+          )}
         </div>
       ))}
-      <p className="bk-ornament bk-fade" style={{ ...fade(1000), textAlign: "center", marginTop: "6cqh" }}>
+      <div className="bk-postmark bk-stamp" style={fade(1000)} aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <path id="bkPmArc" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" />
+          </defs>
+          <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="60" cy="60" r="35" fill="none" stroke="currentColor" strokeWidth="1" />
+          <text fontSize="11" letterSpacing="3.2" fill="currentColor" fontFamily="monospace">
+            <textPath href="#bkPmArc" startOffset="2%">
+              {(profile.location || "").toUpperCase()} · {(profile.location || "").toUpperCase()} ·
+            </textPath>
+          </text>
+          <text x="60" y="68" textAnchor="middle" fontSize="22" fontStyle="italic" fill="currentColor" fontFamily="Georgia, serif">
+            MZ
+          </text>
+          <path d="M96 22l18-6M98 30l18-6M100 38l18-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </div>
+      <p className="bk-ornament bk-fade" style={{ ...fade(1000), textAlign: "center", marginTop: "2cqh" }}>
         ✦
       </p>
       <p className="bk-small bk-fade" style={{ ...fade(1100), textAlign: "center", marginTop: "1cqh" }}>
@@ -958,6 +991,9 @@ export default function BookExperience() {
   const [mobile, setMobile] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const [light, setLight] = useState<string | null>(null);
+  const [sound, setSound] = useState(false);
+  const soundRef = useRef(false);
+  const audioRef = useRef<AudioContext | null>(null);
   const [study, setStudy] = useState<number | null>(null);
   const studyRef = useRef<number | null>(null);
   const [skip, setSkip] = useState(false); // intro fast-forwarded (button, or already seen this session)
@@ -1001,6 +1037,71 @@ export default function BookExperience() {
   const pageCount = mobile ? SPREADS * 2 : SPREADS; // phones step page by page
   const maxIdx = pageCount - 1;
 
+  /** Paper sounds, synthesised (no audio files). Off unless the visitor switches them on.
+   *  "flip" = one page turn; "tick" = one page in a fast riffle (many pages falling over each other). */
+  const ensureAudio = useCallback(() => {
+    if (!soundRef.current) return;
+    if (!audioRef.current) {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AC) audioRef.current = new AC();
+    }
+    audioRef.current?.resume?.();
+  }, []);
+  const playPaper = useCallback((kind: "flip" | "tick") => {
+    const ctx = audioRef.current;
+    if (!soundRef.current || !ctx) return;
+    try {
+      const dur = kind === "flip" ? 0.26 : 0.11;
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / d.length;
+        // rustle: noise with a fast attack and a rough, flickering decay
+        const flutter = 0.65 + 0.35 * Math.sin(t * (kind === "flip" ? 38 : 22) + Math.random());
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, kind === "flip" ? 2.2 : 1.6) * (t < 0.05 ? t / 0.05 : 1) * flutter;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = "bandpass";
+      const hi = (kind === "flip" ? 3200 : 4200) * (0.85 + Math.random() * 0.3);
+      f.frequency.setValueAtTime(hi, ctx.currentTime);
+      f.frequency.exponentialRampToValueAtTime(kind === "flip" ? 900 : 1700, ctx.currentTime + dur);
+      f.Q.value = 0.7;
+      const g = ctx.createGain();
+      g.gain.value = kind === "flip" ? 0.22 : 0.11 * (0.7 + Math.random() * 0.6);
+      src.connect(f).connect(g).connect(ctx.destination);
+      src.start();
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const playFlip = useCallback(() => playPaper("flip"), [playPaper]);
+  const toggleSound = () => {
+    const next = !soundRef.current;
+    soundRef.current = next;
+    setSound(next);
+    try {
+      localStorage.setItem("bk-sound", next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    if (next) {
+      ensureAudio();
+      playPaper("flip");
+    }
+  };
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("bk-sound") === "1") {
+        soundRef.current = true;
+        setSound(true);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const finish = useCallback(() => {
     clearTimers();
     setFl(Array(TOT).fill(false));
@@ -1014,6 +1115,8 @@ export default function BookExperience() {
     const bh = Math.min(vh * 0.68, 700);
     const ph = Math.min(vh * 0.84, 780);
     setS0(bh / ph);
+    ensureAudio(); // the click that opens the book is the gesture browsers need to allow sound
+    playPaper("flip");
     setStageBoth("opening");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     later(() => {
@@ -1022,12 +1125,20 @@ export default function BookExperience() {
         return;
       }
       setStageBoth("flurry");
-      for (let j = 0; j < TOT; j++) later(() => setFl((f) => f.map((v, k) => (k === j ? true : v))), 650 + j * 100);
+      for (let j = 0; j < TOT; j++)
+        later(() => {
+          setFl((f) => f.map((v, k) => (k === j ? true : v)));
+          playPaper("tick");
+        }, 650 + j * 100);
       const back = 650 + TOT * 100 + 350;
-      for (let j = TOT - 1; j >= 0; j--) later(() => setFl((f) => f.map((v, k) => (k === j ? false : v))), back + (TOT - 1 - j) * 100);
+      for (let j = TOT - 1; j >= 0; j--)
+        later(() => {
+          setFl((f) => f.map((v, k) => (k === j ? false : v)));
+          playPaper("tick");
+        }, back + (TOT - 1 - j) * 100);
       later(finish, back + TOT * 100 + FLIP_MS);
     }, 1500);
-  }, [finish, mobile]);
+  }, [finish, mobile, ensureAudio, playPaper]);
 
   const goTo = useCallback(
     (n: number) => {
@@ -1045,6 +1156,7 @@ export default function BookExperience() {
       setPrev(cur);
       spreadRef.current = next;
       setSpread(next);
+      playFlip();
       lockUntil.current = performance.now() + FLIP_MS + 150 * Math.max(0, Math.abs(next - cur) - 1);
       try {
         history.replaceState(null, "", `#p${next + 1}`);
@@ -1052,7 +1164,7 @@ export default function BookExperience() {
         /* ignore */
       }
     },
-    [finish, maxIdx, openBook]
+    [finish, maxIdx, openBook, playFlip]
   );
 
   // deep link (#p1 … ) opens straight to that spread
@@ -1152,6 +1264,31 @@ export default function BookExperience() {
       window.removeEventListener("touchend", onTouchEnd);
     };
   }, [goTo, maxIdx, openBook]);
+
+  /** page-corner peel: hover to lift the corner, click or drag across to turn */
+  const peelRef = useRef<{ x: number; dir: 1 | -1; moved: boolean } | null>(null);
+  const peelAct = (dir: 1 | -1) => {
+    if (performance.now() < lockUntil.current) return;
+    goTo(spreadRef.current + dir);
+  };
+  const peelDown = (dir: 1 | -1) => (e: React.PointerEvent) => {
+    peelRef.current = { x: e.clientX, dir, moved: false };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const peelMove = (e: React.PointerEvent) => {
+    const st = peelRef.current;
+    if (!st || st.moved) return;
+    const dx = e.clientX - st.x;
+    if ((st.dir === 1 && dx < -40) || (st.dir === -1 && dx > 40)) {
+      st.moved = true;
+      peelAct(st.dir);
+    }
+  };
+  const peelUp = (e: React.PointerEvent) => {
+    const st = peelRef.current;
+    peelRef.current = null;
+    if (st && !st.moved && Math.abs(e.clientX - st.x) < 6) peelAct(st.dir);
+  };
 
   const goSpread = useCallback((n: number) => goTo(mobile ? n * 2 : n), [goTo, mobile]);
 
@@ -1275,6 +1412,31 @@ export default function BookExperience() {
             </div>
           ))}
         </div>
+      )}
+
+      <button type="button" className="bk-sound" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? "Turn page sounds off" : "Turn page sounds on"} title={sound ? "Sound on" : "Sound off"}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fillOpacity="0.18" />
+          {sound ? (
+            <>
+              <path d="M15.5 9.2a4 4 0 0 1 0 5.6" />
+              <path d="M18 6.8a7.4 7.4 0 0 1 0 10.4" />
+            </>
+          ) : (
+            <path d="M16 9.5l5 5M21 9.5l-5 5" />
+          )}
+        </svg>
+      </button>
+
+      {ready && !mobile && study === null && light === null && (
+        <>
+          {spread < maxIdx && (
+            <button type="button" className="bk-peel" data-side="r" aria-label="Turn page forward" onPointerDown={peelDown(1)} onPointerMove={peelMove} onPointerUp={peelUp} onPointerCancel={() => (peelRef.current = null)} />
+          )}
+          {spread > 0 && (
+            <button type="button" className="bk-peel" data-side="l" aria-label="Turn page back" onPointerDown={peelDown(-1)} onPointerMove={peelMove} onPointerUp={peelUp} onPointerCancel={() => (peelRef.current = null)} />
+          )}
+        </>
       )}
 
       <div className="bk-hud" data-open={ready}>

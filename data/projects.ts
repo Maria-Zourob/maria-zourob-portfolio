@@ -83,8 +83,8 @@ export const projects: Project[] = [
     contribution: "Full Stack Developer — designed and built the entire application end to end.",
     github: "https://github.com/Maria-Zourob/emad-saqr-dental-clinic",
     videos: [
-      { title: "Dental Clinic — Overview", src: "/videos/dental-clinic/Overview.mp4" },
-    ],
+  { title: "Dental Clinic — Overview", src: "/videos/dental-clinic/overview.mkv" },
+],
   },
   {
     id: "sham-stack-website",

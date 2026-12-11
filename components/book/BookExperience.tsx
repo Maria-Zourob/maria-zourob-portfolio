@@ -77,6 +77,22 @@ function Head({ kicker, lines, size, rule = true }: { kicker: string; lines: str
 
 /* ------------------------------ pages ------------------------------ */
 
+/** Plain SVG icons — the ↗ and ▶ characters turn into coloured emoji squares on some systems. */
+function IcArrow() {
+  return (
+    <svg className="bk-ic" viewBox="0 0 12 12" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 9L9 3M4.5 3H9v4.5" />
+    </svg>
+  );
+}
+function IcPlay() {
+  return (
+    <svg className="bk-ic" viewBox="0 0 12 12" width="0.9em" height="0.9em" fill="currentColor" aria-hidden="true">
+      <path d="M3 1.8v8.4L10 6z" />
+    </svg>
+  );
+}
+
 function PageEndpaper() {
   const words = profile.name.split(/\s+/).filter(Boolean);
   return (
@@ -110,13 +126,21 @@ function PageEndpaper() {
   );
 }
 
-function PageForeword() {
+function PageForeword({ goSpread }: { goSpread: (n: number) => void }) {
   return (
     <div className="bk-pc">
       <Head kicker="Prologue" lines={["Foreword"]} />
-      <p className="bk-text bk-dropcap bk-fade" style={fade(900)}>
+      <p className="bk-text bk-dropcap bk-fw bk-fade" style={fade(900)}>
         {profile.summary}
       </p>
+      <div className="bk-ctas bk-fade" style={fade(1300)}>
+        <button type="button" className="bk-btn" onClick={() => goSpread(3)}>
+          View my work →
+        </button>
+        <button type="button" className="bk-btn bk-btn-ghost" onClick={() => goSpread(8)}>
+          Get in touch
+        </button>
+      </div>
       <Folio n={2} />
     </div>
   );
@@ -240,7 +264,7 @@ function PageWorksLeft({ hover }: { hover: number | null }) {
           </>
         ) : (
           <p className="bk-small" style={{ margin: 0, textAlign: "left" }}>
-            Hover a title to leaf through it, click to watch its walkthrough — or use Live / Code to visit it.
+            Hover a title to leaf through it, click to read its case study — or use Live / Code to visit it.
           </p>
         )}
       </div>
@@ -249,22 +273,8 @@ function PageWorksLeft({ hover }: { hover: number | null }) {
   );
 }
 
-function PageWorksRight({ onHover }: { onHover: (i: number | null) => void }) {
-  const { open } = useMediaModal();
-  const act = (i: number) => {
-    const p = projects[i];
-    if (p.videos.length) {
-      open(
-        p.videos.map((v) => ({ type: "video" as const, title: v.title, src: v.src, poster: v.poster })),
-        0,
-        p.title
-      );
-    } else if (p.liveDemo) {
-      window.open(p.liveDemo, "_blank", "noopener,noreferrer");
-    } else if (p.github) {
-      window.open(p.github, "_blank", "noopener,noreferrer");
-    }
-  };
+function PageWorksRight({ onHover, onStudy }: { onHover: (i: number | null) => void; onStudy: (i: number) => void }) {
+  const act = (i: number) => onStudy(i);
   return (
     <div className="bk-pc bk-vcenter">
       <div className="bk-works" onMouseLeave={() => onHover(null)}>
@@ -279,12 +289,12 @@ function PageWorksRight({ onHover }: { onHover: (i: number | null) => void }) {
               <span className="bk-rowlinks" onMouseEnter={() => onHover(i)}>
                 {p.liveDemo && (
                   <a href={p.liveDemo} target="_blank" rel="noopener noreferrer" title="Open live site">
-                    Live ↗
+                    Live <IcArrow />
                   </a>
                 )}
                 {p.github && (
                   <a href={p.github} target="_blank" rel="noopener noreferrer" title="Open on GitHub">
-                    Code ↗
+                    Code <IcArrow />
                   </a>
                 )}
               </span>
@@ -308,7 +318,7 @@ function UICover({ id, title }: { id: string; title: string }) {
       ) : (
         <i>{initialsOf(title)}</i>
       )}
-      <b>▶</b>
+      <b><IcPlay /></b>
     </span>
   );
 }
@@ -484,7 +494,6 @@ const ICONS: Record<string, string> = {
   Bootstrap: "bootstrap",
   "Next.js": "nextdotjs",
   TypeScript: "typescript",
-  "SQL Server": "microsoftsqlserver",
   Flutter: "flutter",
   Kotlin: "kotlin",
   Git: "git",
@@ -546,6 +555,15 @@ const LOCAL_ICONS: Record<string, React.ReactNode> = {
       <rect x="28" y="30" width="17" height="12" fill="#107C41" />
       <rect x="3" y="11" width="26" height="26" rx="3" fill="#185C37" />
       <path d="M9.5 18l5.6 12M15.1 18L9.5 30" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  ),
+  "SQL Server": (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M7 10v28c0 3.6 7.6 6 17 6s17-2.4 17-6V10z" fill="#A91D22" />
+      <path d="M7 10v28c0 3.6 7.6 6 17 6V10z" fill="#CC2927" />
+      <path d="M7 19c0 3.6 7.6 6 17 6s17-2.4 17-6M7 29c0 3.6 7.6 6 17 6s17-2.4 17-6" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.6" />
+      <ellipse cx="24" cy="10" rx="17" ry="6" fill="#E4605E" />
+      <circle cx="35" cy="37" r="2" fill="#fff" />
     </svg>
   ),
   SQL: (
@@ -701,7 +719,7 @@ function PageEpilogueRight() {
         ✦
       </p>
       <p className="bk-small bk-fade" style={{ ...fade(1100), textAlign: "center", marginTop: "1cqh" }}>
-        End of Vol. I
+        Thank you for reading
       </p>
       <Folio n={18} />
     </div>
@@ -791,8 +809,9 @@ function ClosedBook({ state, onOpen }: { state: "closed" | "opening" | "gone"; o
       <div className="bk-book" ref={ref}>
         <div className="bk-bshadow" />
         <div className="bk-bpages" />
+        <div className="bk-inside" />
         <button type="button" className="bk-cover" onClick={onOpen} aria-label="Open the book" tabIndex={state === "closed" ? 0 : -1}>
-          <span className="bk-ct">The Living Book · Vol. I</span>
+          <span className="bk-ct">Portfolio</span>
           <span className="bk-carch">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/maria-cover.jpg" alt={profile.name} draggable={false} />
@@ -838,6 +857,97 @@ type Stage = "closed" | "opening" | "flurry" | "ready";
 
 /* ----------------------------- the book ----------------------------- */
 
+/** Case study sheet for one project (opens over the book). */
+function StudySheet({ i, onClose }: { i: number; onClose: () => void }) {
+  const p = projects[i];
+  const { open } = useMediaModal();
+  const [broken, setBroken] = useState(false);
+  const cover = p.images?.[0] ?? p.videos[0]?.poster;
+  const placeholder =
+    /to be added/i.test(p.shortDescription) ||
+    (!!p.overview && p.overview.startsWith(p.shortDescription.slice(0, 40))); // avoid repeating the same sentence
+  const watch = () =>
+    open(
+      p.videos.map((v) => ({ type: "video" as const, title: v.title, src: v.src, poster: v.poster })),
+      0,
+      p.title
+    );
+  const block = (label: string, text?: string) =>
+    text ? (
+      <section>
+        <h4>{label}</h4>
+        <p>{text}</p>
+      </section>
+    ) : null;
+  return (
+    <div className="bk-study-back" role="dialog" aria-label={`${p.title} — case study`} onClick={onClose}>
+      <article className="bk-study" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="bk-study-x" aria-label="Close" onClick={onClose}>
+          ✕
+        </button>
+        <div className="bk-study-l">
+          <div className="bk-study-img">
+            {cover && !broken ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={cover} alt="" onError={() => setBroken(true)} />
+            ) : (
+              <span>{initialsOf(p.title)}</span>
+            )}
+          </div>
+          <p className="bk-study-meta bk-mono">
+            {String(i + 1).padStart(2, "0")} · {p.category}
+          </p>
+          {p.technologies.length > 0 && (
+            <ul className="bk-chips">
+              {p.technologies.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
+          <div className="bk-study-actions">
+            {p.videos.length > 0 && (
+              <button type="button" className="bk-btn" onClick={watch}>
+                <IcPlay /> Watch walkthrough
+              </button>
+            )}
+            {p.liveDemo && (
+              <a className="bk-btn bk-btn-ghost" href={p.liveDemo} target="_blank" rel="noopener noreferrer">
+                Live site <IcArrow />
+              </a>
+            )}
+            {p.github && (
+              <a className="bk-btn bk-btn-ghost" href={p.github} target="_blank" rel="noopener noreferrer">
+                Code <IcArrow />
+              </a>
+            )}
+          </div>
+        </div>
+        <div className="bk-study-r">
+          <h3>{p.title}</h3>
+          {!placeholder && <p className="lead">{p.shortDescription}</p>}
+          {block("Overview", p.overview)}
+          {block("The problem", p.problem)}
+          {block("The solution", p.solution)}
+          {p.features && p.features.length > 0 && (
+            <section>
+              <h4>Key features</h4>
+              <ul>
+                {p.features.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {block("My role", p.contribution)}
+          {!p.overview && !p.problem && !p.solution && !p.contribution && !(p.features && p.features.length) && placeholder && (
+            <p className="lead">More details about this project are coming soon — meanwhile, watch the walkthrough or visit the live site.</p>
+          )}
+        </div>
+      </article>
+    </div>
+  );
+}
+
 export default function BookExperience() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage>("closed");
@@ -848,6 +958,8 @@ export default function BookExperience() {
   const [mobile, setMobile] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const [light, setLight] = useState<string | null>(null);
+  const [study, setStudy] = useState<number | null>(null);
+  const studyRef = useRef<number | null>(null);
   const [skip, setSkip] = useState(false); // intro fast-forwarded (button, or already seen this session)
 
   const stageRef = useRef<Stage>("closed");
@@ -867,6 +979,10 @@ export default function BookExperience() {
     timers.current.forEach(clearTimeout);
     timers.current = [];
   };
+  const openStudy = (i: number | null) => {
+    studyRef.current = i;
+    setStudy(i);
+  };
   const openLight = (src: string | null) => {
     lightRef.current = src;
     setLight(src);
@@ -880,22 +996,7 @@ export default function BookExperience() {
     return () => mq.removeEventListener("change", upd);
   }, []);
 
-  // returning visitors in the same session skip the long intro
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem("bk-intro-seen")) setSkip(true);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-  const skipIntro = () => {
-    setSkip(true);
-    try {
-      sessionStorage.setItem("bk-intro-seen", "1");
-    } catch {
-      /* ignore */
-    }
-  };
+  const skipIntro = () => setSkip(true);
 
   const pageCount = mobile ? SPREADS * 2 : SPREADS; // phones step page by page
   const maxIdx = pageCount - 1;
@@ -913,11 +1014,6 @@ export default function BookExperience() {
     const bh = Math.min(vh * 0.68, 700);
     const ph = Math.min(vh * 0.84, 780);
     setS0(bh / ph);
-    try {
-      sessionStorage.setItem("bk-intro-seen", "1");
-    } catch {
-      /* ignore */
-    }
     setStageBoth("opening");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     later(() => {
@@ -980,7 +1076,7 @@ export default function BookExperience() {
   }, [maxIdx]);
 
   useEffect(() => {
-    const blocked = () => document.body.classList.contains("modal-open") || lightRef.current !== null;
+    const blocked = () => document.body.classList.contains("modal-open") || lightRef.current !== null || studyRef.current !== null;
 
     const onWheel = (e: WheelEvent) => {
       if (blocked() || Math.abs(e.deltaY) < 14) return;
@@ -997,6 +1093,10 @@ export default function BookExperience() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && lightRef.current !== null) {
         openLight(null);
+        return;
+      }
+      if (e.key === "Escape" && studyRef.current !== null && !document.body.classList.contains("modal-open")) {
+        openStudy(null);
         return;
       }
       if (blocked()) return;
@@ -1057,13 +1157,13 @@ export default function BookExperience() {
 
   const pages: React.ReactNode[] = [
     <PageEndpaper key="p0" />,
-    <PageForeword key="p1" />,
+    <PageForeword key="p1" goSpread={goSpread} />,
     <PageContentsLeft key="p2" />,
     <PageContentsRight key="p3" goSpread={goSpread} />,
     <PageAboutLeft key="p4" />,
     <PageAboutRight key="p5" />,
     <PageWorksLeft key="p6" hover={hover} />,
-    <PageWorksRight key="p7" onHover={setHover} />,
+    <PageWorksRight key="p7" onHover={setHover} onStudy={openStudy} />,
     <PageCraftLeft key="p8" />,
     <PageCraftRight key="p9" onPick={openLight} />,
     <PagePathLeft key="p10" />,
@@ -1179,12 +1279,14 @@ export default function BookExperience() {
 
       <div className="bk-hud" data-open={ready}>
         <div className="top bk-mono">
-          <span className="brand">The Living Book · Vol. I</span>
+          <span className="brand">Maria Zourob · Full Stack Developer</span>
           <span className="links">
             <button type="button" onClick={() => goSpread(1)}>
               Contents
             </button>
-            <a href="/classic">Classic site ↗</a>
+            <a href="/classic">
+              Classic site <IcArrow />
+            </a>
             <a href={profile.cv} download>
               CV ↓
             </a>
@@ -1207,6 +1309,8 @@ export default function BookExperience() {
           </button>
         </div>
       </div>
+
+      {study !== null && <StudySheet i={study} onClose={() => openStudy(null)} />}
 
       {light && (
         <div className="bk-lightbox" role="dialog" aria-label="Design preview" onClick={() => openLight(null)}>

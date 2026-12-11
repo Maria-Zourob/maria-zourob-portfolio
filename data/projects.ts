@@ -55,6 +55,7 @@ export const projects: Project[] = [
     contribution:
       "Frontend Development & UI/UX — interfaces, user experience, API integration, and interactive features, as part of a 3-person team built in one week. Backend, APIs, Docker, and CI/CD were built by a teammate, under the guidance of a supervising engineer on requirements, task breakdown, and Git workflow.",
     liveDemo: "https://batikha.site/",
+    github: "https://github.com/mohammedzom/eyasmedia-frontend",
     videos: [
       { title: "Batikha Media Group — Walkthrough", src: "/videos/batikha-media/Overview.mp4" },
     ],
@@ -80,6 +81,7 @@ export const projects: Project[] = [
       "Analytics dashboard",
     ],
     contribution: "Full Stack Developer — designed and built the entire application end to end.",
+    github: "https://github.com/Maria-Zourob/emad-saqr-dental-clinic",
     videos: [
       { title: "Dental Clinic — Overview", src: "/videos/dental-clinic/Overview.mp4" },
     ],
@@ -98,6 +100,7 @@ export const projects: Project[] = [
     solution: "Implemented responsive UI sections and backend functionality using ASP.NET Core MVC, C#, and SQL Server.",
     features: ["Responsive UI sections", "Backend functionality integrated with the team's shared codebase"],
     contribution: "Full Stack Developer — team project, contributed frontend sections and backend functionality.",
+    github: "https://github.com/sadeg-2/SHAMSTACK",
     videos: [
   { title: "Sham Stack Website — Overview", src: "/videos/sham-stack-website/Overview.mp4" },
 ],
@@ -113,6 +116,7 @@ export const projects: Project[] = [
     overview: "An educational web platform integrating backend functionality with structured database design.",
     solution: "Built responsive interfaces integrating backend functionality and database structures using ASP.NET Core, C#, and Entity Framework Core.",
     contribution: "Full Stack Developer.",
+    github: "https://github.com/zsilmiyeh/GP_Hitham",
     videos: [
       { title: "Admin Dashboard", src: "/videos/alhitham/Admin.MP4" },
       { title: "Questions / Question Management", src: "/videos/alhitham/Questions.mp4" },
@@ -131,6 +135,7 @@ export const projects: Project[] = [
     solution: "Implemented authentication, role-based authorization, article management, comments, and categories using ASP.NET Core MVC and Entity Framework Core.",
     features: ["Authentication & role-based authorization", "Article management", "Comments", "Categories"],
     contribution: "Full Stack Developer.",
+    github: "https://github.com/Heema14/BlogApp",
     videos: [
       { title: "Blog Platform — Part 1", src: "/videos/blog-platform/Blog-P1.mp4" },
       { title: "Blog Platform — Part 2", src: "/videos/blog-platform/Blog-P2.mp4" },
@@ -157,6 +162,7 @@ export const projects: Project[] = [
       "3-tier architecture",
     ],
     contribution: "Full Stack Developer.",
+    github: "https://github.com/Maria-Zourob/inventory-sales-dashboard",
     videos: [{ title: "Inventory Dashboard — Overview", src: "/videos/inventory-dashboard/Inventory-Dashboard.mp4" }],
   },
   {
@@ -171,6 +177,7 @@ export const projects: Project[] = [
     overview: "An interactive LinkedIn profile workshop website.",
     solution: "Built responsive layouts and client-side interactions, polished across screen sizes.",
     contribution: "Full Stack Developer.",
+    github: "https://github.com/Maria-Zourob/linkedin-profile-workshop",
     videos: [{ title: "LinkedIn Workshop — Overview", src: "/videos/linkedin-workshop/Linkedin.mp4" }],
   },
   {
@@ -182,6 +189,7 @@ export const projects: Project[] = [
     technologies: [],
     images: ["/images/projects/creativo/cover.jpg"],
     liveDemo: "https://criativo-hg26oz3gc-maria-ad77.vercel.app/",
+    github: "https://github.com/Maria-Zourob/Criativo",
     videos: [{ title: "Creativo — Overview", src: "/videos/creativo/Creativo.mp4" }],
   },
   {
@@ -193,6 +201,7 @@ export const projects: Project[] = [
     technologies: [],
     images: ["/images/projects/serenity/cover.jpg"],
     liveDemo: "https://serenity-installtailwind.vercel.app/",
+    github: "https://github.com/Maria-Zourob/Serenity",
     videos: [{ title: "Serenity — Overview", src: "/videos/serenity/Serenity.mp4" }],
   },
   {
@@ -219,7 +228,7 @@ export const projects: Project[] = [
     liveDemo: "https://qudratech-frontend-web-ea87ab84.hosted.cumin.dev/",
     github: "https://github.com/Maria-Zourob/qudraTech-frontend",
     videos: [
-      { title: "Future Steps — Overview", src: "/videos/futuresteps/overview.mp4", poster: "/images/projects/futuresteps/cover.jpg" },
+      { title: "Future Steps — Overview", src: "/videos/futuresteps/overview.mp4", poster: "/images/projects/future-steps/cover.jpg" },
     ],
   },
 ];
